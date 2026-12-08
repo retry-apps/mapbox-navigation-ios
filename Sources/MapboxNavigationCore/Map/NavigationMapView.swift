@@ -200,6 +200,12 @@ open class NavigationMapView: UIView {
 
     private var currentRouteProgress: RouteProgress?
 
+    /// While `true`, active guidance does not redraw the routes on its own: progress updates and route refreshes
+    /// leave the routes given to ``show(_:routeAnnotationKinds:)`` on the map. Lets an app show a route other than
+    /// guidance's main route (for example a route choice the driver is looking at) without it being replaced on the
+    /// next progress update. Set it back to `false` to let guidance draw its routes again.
+    @objc public var pausesActiveGuidanceRouteUpdates: Bool = false
+
     // MARK: - Initialization
 
     private func subscribeToRouteProgressUpdates(
@@ -213,6 +219,10 @@ open class NavigationMapView: UIView {
                     self?.removeRoutes()
                 case let routeProgress?:
                     guard let self else {
+                        return
+                    }
+                    if pausesActiveGuidanceRouteUpdates {
+                        currentRouteProgress = routeProgress
                         return
                     }
                     let alternativesUpdated = routeProgress.navigationRoutes.alternativeRoutes.map(\.routeId) != routes?
@@ -259,7 +269,7 @@ open class NavigationMapView: UIView {
         routeRefreshing
             .filter { $0.event is RefreshingStatus.Events.Refreshed }
             .sink { [weak self] _ in
-                guard let self, let latestProgress else { return }
+                guard let self, let latestProgress, !pausesActiveGuidanceRouteUpdates else { return }
                 refreshRoutes(latestProgress)
             }
             .store(in: &lifetimeSubscriptions)

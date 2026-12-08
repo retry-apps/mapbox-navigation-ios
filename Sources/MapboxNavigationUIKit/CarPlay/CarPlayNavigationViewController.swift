@@ -893,6 +893,8 @@ open class CarPlayNavigationViewController: UIViewController {
     func refresh(with routes: NavigationRoutes?) {
         if let routes {
             navigationRoutes = routes
+            // The app is showing other routes on purpose (see `pausesActiveGuidanceRouteUpdates`).
+            if navigationMapView?.pausesActiveGuidanceRouteUpdates == true { return }
             navigationMapView?.show(routes, routeAnnotationKinds: [])
         } else {
             navigationMapView?.removeRoutes()
